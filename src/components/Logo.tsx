@@ -18,7 +18,7 @@ export function Logo({ compact = false }: LogoProps) {
       </span>
       <span className="logo__text">
         <strong>MountainView</strong>
-        <span>Abruzzo</span>
+        <span>Appennino</span>
       </span>
     </div>
   );

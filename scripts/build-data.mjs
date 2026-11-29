@@ -76,8 +76,29 @@ function groupOf(lat, lon, elevation = null) {
   if (lat >= 42.58 && lat <= 42.86 && lon >= 13.52 && lon <= 13.92) return "Monti Gemelli";
   if (lat >= 41.78 && lon >= 14.08) return "Monti Frentani";
   if (lat >= 42.2 && lat <= 42.55 && lon >= 13.7 && lon <= 14.12) return "Valle del Pescara";
+  if (lat >= 42.3 && lat <= 42.7 && lon >= 12.75 && lon <= 13.25) return "Monti Reatini";
+  if (lat >= 42.7 && lat <= 42.95 && lon >= 12.9 && lon <= 13.45) return "Monti Sibillini";
+  if (lat >= 41.85 && lat <= 42.05 && lon >= 12.85 && lon < 13.33) return "Monti Simbruini";
+  if (lat >= 41.6 && lat < 41.95 && lon >= 13.33 && lon <= 13.6) return "Monti Ernici";
+  if (lat >= 41.4 && lat < 41.8 && lon >= 13.8 && lon <= 14.5) return "Appennino Molisano";
+  if (lat >= 41.6 && lat <= 42.6 && lon < 12.85) return "Appennino Laziale";
   return "Appennino Abruzzese";
 }
+
+// Alcune cime dell'elenco Abruzzo appartengono in realtà ai gruppi limitrofi
+// dell'Appennino centrale: la classificazione segue la letteratura, non il confine regionale.
+const peakGroupOverrides = {
+  "Monte Viglio": "Monti Ernici",
+  "Monte Prato (Ernici)": "Monti Ernici",
+  "Monte Cappello (Ernici)": "Monti Ernici",
+  "Monte Ginepro (Ernici)": "Monti Ernici",
+  "Monte Brecciaro": "Monti Ernici",
+  "Peschio delle Ciavole": "Monti Ernici",
+  "Peschio delle Cornacchie": "Monti Ernici",
+  "Monte Crepacuore": "Monti Ernici",
+  "Monte del Passeggio": "Monti Ernici",
+  "Monte Midia": "Monti Simbruini",
+};
 
 const PEAK_DESCRIPTIONS = {
   "Corno Grande":
@@ -241,10 +262,10 @@ const peakRecords = wikiMountains
     return allowedPeak.test(page.title) && !excludedPeak.test(page.title);
   })
   .map(({ page, lat, lon, elevation }) => {
-    const group = groupOf(lat, lon, elevation);
+    const group = peakGroupOverrides[page.title] ?? groupOf(lat, lon, elevation);
     const description =
       PEAK_DESCRIPTIONS[page.title] ??
-      `${page.title} è una cima del ${group}${elevation ? ` che raggiunge i ${elevation} m` : ""}. Una meta panoramica per escursioni e trekking in Abruzzo.`;
+      `${page.title} è una cima del ${group}${elevation ? ` che raggiunge i ${elevation} m` : ""}. Una meta panoramica per escursioni e trekking nell'Appennino centrale.`;
     return {
       id: `peak-${slugify(page.title)}`,
       kind: "peak",
@@ -267,8 +288,8 @@ const peakRecords = wikiMountains
 const webcamName = (label) =>
   label
     .replace(/^RdM\s*\[(.+?)\]$/i, "$1 · RdM")
-    .replace(/^(.+?)\s*\[(.+?)\]$/, "$1 · $2")
     .replace(/\s*\(.*?\)\s*/g, (match) => (match.includes("AP") ? "" : match))
+    .replace(/^(.+?)\s*\[(.+?)\]$/, "$1 · $2")
     .replace(/\s+/g, " ")
     .trim();
 
@@ -317,25 +338,38 @@ const webcamOverrides = {
   a105: { lat: 42.2305, lon: 14.3908, elevation: 260 },
   a108: { lat: 42.351, lon: 14.167 },
   a109: { lat: 42.351, lon: 14.167 },
+  // Le webcam "Appennino" del network Caput Frigoris: coordinate ricavate
+  // dalle località tramite Nominatim, gruppo e provincia verificati.
+  a119: { lat: 41.9230754, lon: 13.3393872, group: "Monti Simbruini", province: "Frosinone", accuracy: "locality" },
+  a120: { lat: 42.4929522, lon: 11.9488136, group: "Appennino Laziale", province: "Viterbo", accuracy: "locality" },
+  a121: { lat: 41.8346436, lon: 13.3392498, group: "Monti Ernici", province: "Frosinone", accuracy: "locality" },
+  a122: { lat: 41.7910922, lon: 12.7619973, group: "Appennino Laziale", province: "Roma", accuracy: "locality" },
+  a123: { lat: 42.8287758, lon: 13.2076515, group: "Monti Sibillini", province: "Perugia", accuracy: "locality" },
+  a124: { lat: 41.891424, lon: 13.327496, group: "Monti Simbruini", province: "Frosinone", accuracy: "locality" },
+  a125: { lat: 42.7619831, lon: 13.4751739, group: "Monti Sibillini", province: "Ascoli Piceno", accuracy: "locality" },
+  a126: { lat: 41.833903, lon: 14.2642443, group: "Appennino Molisano", province: "Isernia", accuracy: "locality" },
+  a127: { lat: 41.833903, lon: 14.2642443, group: "Appennino Molisano", province: "Isernia", accuracy: "locality" },
 };
 
-const abruzzoProvinces = new Set([
+const includedWebcamProvinces = new Set([
   "Provincia de L'Aquila",
   "Provincia di Teramo",
   "Provincia di Pescara",
   "Provincia di Chieti",
+  "Webcam Appennino",
 ]);
 
 const webcamRecords = webcamsRaw
-  .filter((item) => abruzzoProvinces.has(item.province.trim()))
+  .filter((item) => includedWebcamProvinces.has(item.province.trim()))
   .map((item) => {
     const override = webcamOverrides[item.key] ?? {};
     const lat = override.lat ?? item.lat;
     const lon = override.lon ?? item.lon;
     const elevation = override.elevation ?? item.elevation ?? cachedElevation(lat, lon);
     const name = webcamName(item.label);
-    const province = item.province.trim().replace(/^Provincia (de |di )/, "").trim();
-    const group = groupOf(lat, lon, elevation);
+    const province =
+      override.province ?? item.province.trim().replace(/^Provincia (de |di )/, "").trim();
+    const group = override.group ?? groupOf(lat, lon, elevation);
     return {
       id: `webcam-${item.key}`,
       kind: "webcam",
@@ -411,6 +445,480 @@ webcamRecords.push({
   accuracy: "locality",
 });
 
+// Località dell'Appennino centrale fuori dall'Abruzzo: Monti Reatini
+// (Terminillo), Monti Simbruini (Monte Autore) e Monti Ernici.
+const curatedPoi = (item, kind) => {
+  const group = item.group ?? groupOf(item.lat, item.lon, item.elevation);
+  return {
+    id: `${kind}-curated-${slugify(item.name)}`,
+    kind,
+    name: item.name,
+    lat: item.lat,
+    lon: item.lon,
+    elevation: item.elevation,
+    group,
+    province: item.province,
+    description: item.description,
+    imageUrl: item.imageUrl ?? null,
+    imageCredit: item.imageUrl ? (item.imageCredit ?? "Wikipedia / Wikimedia Commons") : null,
+    sourceUrl: item.sourceUrl,
+    sourceLabel: item.sourceLabel ?? "Wikipedia",
+    tags: [kind === "peak" ? "Vetta" : "Rifugio", group],
+    featured: Boolean(item.featured),
+  };
+};
+
+const wikiImage = (name) => `https://it.wikipedia.org/wiki/${encodeURIComponent(name.replaceAll(" ", "_"))}`;
+
+const curatedPeaks = [
+  {
+    name: "Monte Terminillo",
+    lat: 42.47327,
+    lon: 12.99732,
+    elevation: 2217,
+    group: "Monti Reatini",
+    province: "Rieti",
+    imageUrl:
+      "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/19/Terminillo.JPG/1280px-Terminillo.JPG",
+    description:
+      "Il tetto dei Monti Reatini e la vetta più alta del Lazio. Dalla cima, quando l'aria è limpida, si vedono il Gran Sasso, i Monti Sibillini e la piana di Rieti.",
+    sourceUrl: wikiImage("Monte Terminillo"),
+    featured: true,
+  },
+  {
+    name: "Monte Terminilletto",
+    lat: 42.46728,
+    lon: 12.99045,
+    elevation: 2104,
+    group: "Monti Reatini",
+    province: "Rieti",
+    imageUrl:
+      "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2e/Monte_Terminilletto.jpg/1280px-Monte_Terminilletto.jpg",
+    description:
+      "L'anticima occidentale del Terminillo, con il Rifugio Massimo Rinaldi sulla vetta. È uno dei belvedere più amati sul massiccio e sulla valle del Velino.",
+    sourceUrl: wikiImage("Monte Terminilletto"),
+    featured: true,
+  },
+  {
+    name: "Monte Terminilluccio",
+    lat: 42.45959,
+    lon: 12.98536,
+    elevation: 1864,
+    group: "Monti Reatini",
+    province: "Rieti",
+    imageUrl:
+      "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a0/Terminillo_%282326653631%29.jpg/1280px-Terminillo_%282326653631%29.jpg",
+    description:
+      "Cima del versante occidentale del Terminillo, sopra Pian de' Valli. Meta escursionistica e punto di arrivo degli impianti sciistici.",
+    sourceUrl: wikiImage("Monte Terminilluccio"),
+  },
+  {
+    name: "Monte Elefante",
+    lat: 42.46653,
+    lon: 13.02541,
+    elevation: 2019,
+    group: "Monti Reatini",
+    province: "Rieti",
+    imageUrl:
+      "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7c/Terminillo_%283123068437%29.jpg/1280px-Terminillo_%283123068437%29.jpg",
+    description:
+      "Massiccio dal profilo inconfondibile, separato dal Terminillo dalla Sella di Leonessa. Il versante meridionale sale dalle Gole del Velino verso la vetta.",
+    sourceUrl: wikiImage("Monte Elefante"),
+  },
+  {
+    name: "Monte Catabio",
+    lat: 42.52771,
+    lon: 12.97296,
+    elevation: 1723,
+    group: "Monti Reatini",
+    province: "Rieti",
+    description:
+      "Rilievo dei Monti Reatini nel comune di Leonessa, fra boschi e praterie della Sabina. La quota indicata è derivata dal modello Open-Meteo.",
+    sourceUrl: wikiImage("Monte Catabio"),
+  },
+  {
+    name: "Monte Caciaro",
+    lat: 42.63435,
+    lon: 13.17369,
+    elevation: 1657,
+    group: "Monti Reatini",
+    province: "Rieti",
+    description:
+      "Cima fra Cittareale e Amatrice, lungo il crinale che scende dal Monte Pozzoni verso la valle del Velino.",
+    sourceUrl: wikiImage("Monte Caciaro"),
+  },
+  {
+    name: "Monte Pozzoni",
+    lat: 42.6595,
+    lon: 13.1615,
+    elevation: 1875,
+    group: "Monti Reatini",
+    province: "Rieti",
+    imageUrl:
+      "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5f/Monte_Pozzoni_%28Cittareale-Rieti%29.jpg/1280px-Monte_Pozzoni_%28Cittareale-Rieti%29.jpg",
+    description:
+      "Detto anche Monte Pizzuto, domina Cittareale e Accumoli sull'Appennino centrale. La quota indicata è derivata dal modello Open-Meteo.",
+    sourceUrl: wikiImage("Monte Pozzoni"),
+  },
+  {
+    name: "Monte Prato (Monti Reatini)",
+    lat: 42.64135,
+    lon: 13.17317,
+    elevation: 1794,
+    group: "Monti Reatini",
+    province: "Rieti",
+    description:
+      "Rilievo dei Monti Reatini vicino ad Amatrice, lungo lo spartiacque fra le valli del Tronto e del Velino. La quota indicata è derivata dal modello Open-Meteo.",
+    sourceUrl: wikiImage("Monte Prato"),
+  },
+  {
+    name: "Monte Rota (Lazio)",
+    lat: 42.62022,
+    lon: 13.17762,
+    elevation: 1510,
+    group: "Monti Reatini",
+    province: "Rieti",
+    description:
+      "Rilievo dei Monti Reatini nel territorio di Cittareale, compagno del Monte Caciaro sul crinale meridionale del Pozzoni. La quota indicata è derivata dal modello Open-Meteo.",
+    sourceUrl: wikiImage("Monte Rota (Lazio)"),
+  },
+  {
+    name: "Monte Autore",
+    lat: 41.9585,
+    lon: 13.2034,
+    elevation: 1855,
+    group: "Monti Simbruini",
+    province: "Roma Capitale",
+    imageUrl:
+      "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a5/28_-_M.Livata_M._Autore.JPG/1280px-28_-_M.Livata_M._Autore.JPG",
+    description:
+      "La vetta più alta della Città metropolitana di Roma e una delle cime principali dei Monti Simbruini, nel Parco naturale regionale dell'Appennino.",
+    sourceUrl: wikiImage("Monte Autore"),
+    featured: true,
+  },
+  {
+    name: "Monte Cotento",
+    lat: 41.91197,
+    lon: 13.33063,
+    elevation: 1998,
+    group: "Monti Simbruini",
+    province: "Frosinone",
+    imageUrl:
+      "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e4/Cotento.jpg/1280px-Cotento.jpg",
+    description:
+      "Rilievo dei Monti Simbruini nel comune di Filettino, dentro il Parco naturale regionale dell'Appennino. La quota indicata è derivata dal modello Open-Meteo.",
+    sourceUrl: wikiImage("Monte Cotento"),
+  },
+];
+
+const curatedHuts = [
+  {
+    name: "Rifugio Massimo Rinaldi",
+    lat: 42.46733,
+    lon: 12.98995,
+    elevation: 2108,
+    group: "Monti Reatini",
+    province: "Rieti",
+    imageUrl:
+      "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/56/Rifugio_Massimo_Rinaldi.jpg/1280px-Rifugio_Massimo_Rinaldi.jpg",
+    description:
+      "Rifugio sulla cima del Monte Terminilletto, a 2108 m nel gruppo del Terminillo. Base classica per le salite al massiccio e per ammirare il tramonto sulla Sabina.",
+    sourceUrl: wikiImage("Rifugio Massimo Rinaldi"),
+    featured: true,
+  },
+  {
+    name: "Rifugio Angelo Sebastiani",
+    lat: 42.469733,
+    lon: 13.010158,
+    elevation: 1820,
+    group: "Monti Reatini",
+    province: "Rieti",
+    imageUrl:
+      "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a0/RifugioSebastiani.jpg/1280px-RifugioSebastiani.jpg",
+    description:
+      "Rifugio stile alpino sul versante meridionale del Terminillo, presso la Sella di Leonessa. Punto d'appoggio per il Monte Elefante e le Gole del Velino.",
+    sourceUrl: wikiImage("Rifugio Angelo Sebastiani"),
+    featured: true,
+  },
+];
+
+const knownPeakNames = new Set(peakRecords.map((item) => normalizeName(item.name)));
+for (const peak of curatedPeaks) {
+  if (knownPeakNames.has(normalizeName(peak.name))) continue;
+  knownPeakNames.add(normalizeName(peak.name));
+  peakRecords.push(curatedPoi(peak, "peak"));
+}
+
+// Webcam del Rifugio Massimo Rinaldi, pubblicata da WeatherCam.it / MeteoProject.
+const rinaldiLat = 42.46733;
+const rinaldiLon = 12.98995;
+webcamRecords.push({
+  id: "webcam-rinaldi",
+  kind: "webcam",
+  name: "Rifugio Rinaldi · Monte Terminillo",
+  lat: rinaldiLat,
+  lon: rinaldiLon,
+  elevation: 2108,
+  group: "Monti Reatini",
+  province: "Rieti",
+  description:
+    "Vista in diretta dal Rifugio Massimo Rinaldi, sul Monte Terminilletto nel gruppo del Terminillo. L'immagine è pubblicata da WeatherCam.it / MeteoProject.",
+  imageUrl: "https://www.meteoproject.it/ftp/webcam/rifugiorinaldi/terminillo.jpg",
+  imageCredit: "MeteoProject / WeatherCam.it",
+  sourceUrl: "https://www.weathercam.it/webcam/rifugiorinaldi",
+  sourceLabel: "WeatherCam.it · MeteoProject",
+  tags: ["Webcam live", "Monti Reatini"],
+  featured: true,
+  webcamKey: "rinaldi",
+  accuracy: "locality",
+});
+
+// Altre webcam verificate online nell'area del Terminillo e di Monte Autore.
+// Ogni record conserva il link alla pagina di provenienza e il credito del proprietario.
+const addCuratedWebcam = (item) => {
+  const group = item.group ?? groupOf(item.lat, item.lon, item.elevation);
+  webcamRecords.push({
+    id: `webcam-${item.key}`,
+    kind: "webcam",
+    name: item.name,
+    lat: item.lat,
+    lon: item.lon,
+    elevation: item.elevation,
+    group,
+    province: item.province,
+    description: item.description,
+    imageUrl: item.imageUrl,
+    imageCredit: item.imageCredit,
+    sourceUrl: item.sourceUrl,
+    sourceLabel: item.sourceLabel,
+    tags: ["Webcam live", group],
+    featured: false,
+    webcamKey: item.key,
+    accuracy: item.accuracy ?? "locality",
+  });
+};
+
+const windySource = {
+  imageCredit: "Windy.com (via meteoblue)",
+  sourceUrl: "https://www.meteoblue.com/it/tempo/webcams/monte-autore_italia_3182660",
+  sourceLabel: "Windy.com · meteoblue",
+};
+
+const windyImage = (id) =>
+  `https://imgproxy.windy.com/_/full/plain/current/${id}/original.jpg?v=2`;
+
+const terminilloSource = {
+  sourceUrl: "https://www.terminillo.eu/webcam/",
+  sourceLabel: "Terminillo.eu",
+  // Le pagine indicano la località, non il punto esatto di ciascuna camera.
+  accuracy: "approx",
+};
+
+// Monte Autore / Monti Simbruini: feed di FirenzeMeteo e della rete Windy
+// mostrata da meteoblue. Sono esclusi i feed duplicati di webcam già presenti
+// (Campo Staffi "Viperella", Tagliacozzo e Campaegli nord) e la vista ovest
+// di Campaegli, ferma a marzo 2026.
+addCuratedWebcam({
+  key: "campaegli-est",
+  name: "Campaegli · vista est",
+  lat: 41.9714025,
+  lon: 13.1082561,
+  elevation: 1440,
+  group: "Monti Simbruini",
+  province: "Roma Capitale",
+  description:
+    "Immagini in diretta dalla webcam di Campaegli (1440 m), vista est verso i Monti Simbruini e Cervara di Roma. L'immagine è pubblicata da FirenzeMeteo.it.",
+  imageUrl: "https://www.firenzemeteo.it/webcam/appennino/lazio/img/webcam-campaegli-est.webp",
+  imageCredit: "FirenzeMeteo.it",
+  sourceUrl: "https://www.firenzemeteo.it/webcam/appennino/lazio/webcam-campaegli-cervara-di-roma.php",
+  sourceLabel: "FirenzeMeteo.it",
+});
+
+addCuratedWebcam({
+  key: "windy-orzella",
+  name: "Subiaco · Orzella Sport",
+  lat: 41.9375,
+  lon: 13.15105,
+  elevation: 1356,
+  province: "Roma Capitale",
+  description:
+    "Webcam da Orzella Sport, poco sopra Subiaco sul versante dei Monti Simbruini. L'immagine è fornita da Windy.com e pubblicata nella pagina meteoblue delle webcam intorno a Monte Autore.",
+  imageUrl: windyImage("1393697860"),
+  ...windySource,
+});
+
+addCuratedWebcam({
+  key: "windy-livata",
+  name: "Livata · Monte Livata",
+  lat: 41.93848,
+  lon: 13.14296,
+  elevation: 1357,
+  province: "Roma Capitale",
+  description:
+    "Vista in diretta da Livata, località sciistica dei Monti Simbruini a nord-ovest di Monte Autore. L'immagine è fornita da Windy.com e pubblicata da meteoblue.",
+  imageUrl: windyImage("1712908620"),
+  ...windySource,
+});
+
+addCuratedWebcam({
+  key: "windy-cappadocia-est",
+  name: "Cappadocia · est",
+  lat: 42.00653,
+  lon: 13.27999,
+  elevation: 1109,
+  province: "L'Aquila",
+  description:
+    "Webcam rivolta a est da Cappadocia, sull'altopiano dei Marsi. L'immagine è fornita da Windy.com e pubblicata da meteoblue.",
+  imageUrl: windyImage("1679668205"),
+  ...windySource,
+});
+
+addCuratedWebcam({
+  key: "windy-cervara-se",
+  name: "Cervara di Roma · Campaegli SE",
+  lat: 41.98822,
+  lon: 13.06799,
+  elevation: 1040,
+  province: "Roma Capitale",
+  description:
+    "Vista da sud-est verso Campaegli, Monte Livata e i Monti Simbruini. L'immagine è fornita da Windy.com e pubblicata da meteoblue.",
+  imageUrl: windyImage("1541326712"),
+  ...windySource,
+});
+
+addCuratedWebcam({
+  key: "windy-tagliacozzo-est",
+  name: "Tagliacozzo · est",
+  lat: 42.06933,
+  lon: 13.25469,
+  elevation: 733,
+  province: "L'Aquila",
+  description:
+    "Webcam sul versante orientale di Tagliacozzo, nella valle del Liri. L'immagine è fornita da Windy.com e pubblicata da meteoblue.",
+  imageUrl: windyImage("1642429750"),
+  ...windySource,
+});
+
+addCuratedWebcam({
+  key: "windy-campostaffi-1779",
+  name: "Campo Staffi · quota 1779 m",
+  lat: 41.92507,
+  lon: 13.3375,
+  elevation: 1779,
+  province: "Frosinone",
+  description:
+    "Seconda webcam di Campo Staffi, a 1779 m sui Monti Simbruini, distinta da quella della rete Caput Frigoris. L'immagine è fornita da Windy.com e pubblicata da meteoblue.",
+  imageUrl: windyImage("1555507686"),
+  ...windySource,
+});
+
+addCuratedWebcam({
+  key: "windy-corcumello",
+  name: "Capistrello · Corcumello",
+  lat: 42.00882,
+  lon: 13.34674,
+  elevation: 770,
+  province: "L'Aquila",
+  description:
+    "Webcam da Corcumello, frazione di Capistrello ai margini dei Monti Marsicani. L'immagine è fornita da Windy.com e pubblicata da meteoblue.",
+  imageUrl: windyImage("1600682092"),
+  ...windySource,
+});
+
+addCuratedWebcam({
+  key: "windy-tagliacozzo-nord",
+  name: "Tagliacozzo · nord",
+  lat: 42.08797,
+  lon: 13.23607,
+  elevation: 807,
+  province: "L'Aquila",
+  description:
+    "Vista settentrionale su Tagliacozzo e sull'altopiano. L'immagine è fornita da Windy.com e pubblicata da meteoblue.",
+  imageUrl: windyImage("1644522439"),
+  ...windySource,
+});
+
+// Terminillo: webcam attive dei partner elencati da Terminillo.eu. Le immagini
+// dei feed terminillowebcam.it sono protette da anti-bot, quelle di Hotel Togo
+// Palace e Hotel La Lucciola non sono più raggiungibili, quindi non sono incluse.
+const pianDeValliLat = 42.4565;
+const pianDeValliLon = 12.9785;
+
+addCuratedWebcam({
+  key: "scuolasci-terminillo",
+  name: "Scuola Sci Terminillo · Togo",
+  lat: pianDeValliLat,
+  lon: pianDeValliLon,
+  elevation: 1620,
+  group: "Monti Reatini",
+  province: "Rieti",
+  description:
+    "Vista in diretta sul campo scuola Togo dal piazzale Zamboni di Pian de' Valli, a 1620 m sul Terminillo. Immagine di Scuola Sci Terminillo, pubblicata da Terminillo.eu.",
+  imageUrl: "https://wterm.netsons.org/foscam/FoscamCamera_E8ABFAA6C48C/snap/webcamlogo.php",
+  imageCredit: "Scuola Sci Terminillo",
+  ...terminilloSource,
+});
+
+addCuratedWebcam({
+  key: "salvatori-sport",
+  name: "Salvatori Sport · Piazzale",
+  lat: pianDeValliLat,
+  lon: pianDeValliLon,
+  elevation: 1620,
+  group: "Monti Reatini",
+  province: "Rieti",
+  description:
+    "Vista sul piazzale di Pian de' Valli dalla webcam di Salvatori Sport, alle pendici del Terminilluccio. Immagine di Salvatori Sport, pubblicata da Terminillo.eu.",
+  imageUrl: "https://wterm.netsons.org/foscam/C1_00626E860B51/snap/webcamlogo.php",
+  imageCredit: "Salvatori Sport",
+  ...terminilloSource,
+});
+
+addCuratedWebcam({
+  key: "sfizi-di-iri",
+  name: "Sfizi di Iri · Piazzale",
+  lat: pianDeValliLat,
+  lon: pianDeValliLon,
+  elevation: 1620,
+  group: "Monti Reatini",
+  province: "Rieti",
+  description:
+    "Vista sul piazzale di Pian de' Valli dalla webcam di Sfizi di Iri, nel cuore della stazione sciistica del Terminillo. Immagine di Sfizi di Iri, pubblicata da Terminillo.eu.",
+  imageUrl: "https://wterm.netsons.org/foscam/C1_00626E860AF0/snap/webcamlogo.php",
+  imageCredit: "Sfizi di Iri",
+  ...terminilloSource,
+});
+
+addCuratedWebcam({
+  key: "cyclisme-poggionativo",
+  name: "Cyclisme Poggio Nativo · Terminilluccio",
+  lat: 42.21783,
+  lon: 12.79691,
+  elevation: 406,
+  group: "Appennino Laziale",
+  province: "Rieti",
+  description:
+    "Webcam da Via dei Cerri, a Poggio Nativo, con la telecamera puntata verso il Monte Terminilluccio. Immagine di Cyclisme Poggio Nativo, pubblicata da Terminillo.eu.",
+  imageUrl: "https://wterm.netsons.org/foscam/FoscamCamera_E8ABFAA5158D/snap/webcamlogo.php",
+  imageCredit: "Cyclisme Poggio Nativo",
+  ...terminilloSource,
+});
+
+addCuratedWebcam({
+  key: "campoforogna",
+  name: "Campoforogna · Valle Reatina",
+  lat: 42.452942,
+  lon: 12.987561,
+  elevation: 1675,
+  group: "Monti Reatini",
+  province: "Rieti",
+  description:
+    "Vista sulla valle reatina dal piazzale di Campoforogna, a 1675 m sul versante orientale del Terminillo. Immagine di Meteoterminillo.it, pubblicata da Terminillo.eu.",
+  imageUrl: "https://www.meteoterminillo.it/webcam/webcam.php",
+  imageCredit: "Meteoterminillo.it",
+  ...terminilloSource,
+});
+
 const wikiRefugeByKey = new Map(
   wikiRefuges.map((item) => [normalizeName(item.title.replace(/\s*\(.*?\)\s*/g, "")), item]),
 );
@@ -447,7 +955,7 @@ for (const { element, tags, lat, lon, name } of osmHutCandidates) {
   const group = groupOf(lat, lon, elevation);
   const description =
     HUT_DESCRIPTIONS[name] ??
-    `${name} è un punto di appoggio nel ${group}${elevation ? `, a ${elevation} m` : ""}. Una base utile per escursioni, trekking e traversate in Abruzzo.`;
+    `${name} è un punto di appoggio nel ${group}${elevation ? `, a ${elevation} m` : ""}. Una base utile per escursioni, trekking e traversate nell'Appennino centrale.`;
   hutRecords.push({
     id: `hut-osm-${element.type}-${element.id}`,
     kind: "hut",
@@ -488,7 +996,7 @@ for (const refuge of wikiRefuges) {
     province: provinceFromCategory(refuge.category),
     description:
       HUT_DESCRIPTIONS[name] ??
-      `${name} è un rifugio nel ${group}${elevation ? `, a ${elevation} m` : ""}. Un punto di appoggio per escursioni e traversate in Abruzzo.`,
+      `${name} è un rifugio nel ${group}${elevation ? `, a ${elevation} m` : ""}. Un punto di appoggio per escursioni e traversate nell'Appennino centrale.`,
     imageUrl: refuge.image ?? null,
     imageCredit: refuge.image ? "Wikipedia / Wikimedia Commons" : null,
     sourceUrl: refuge.sourceUrl,
@@ -496,6 +1004,13 @@ for (const refuge of wikiRefuges) {
     tags: ["Rifugio", group],
     featured: HUT_FEATURED.has(name),
   });
+}
+
+const knownHutNames = new Set(hutRecords.map((item) => normalizeName(item.name)));
+for (const hut of curatedHuts) {
+  if (knownHutNames.has(normalizeName(hut.name))) continue;
+  knownHutNames.add(normalizeName(hut.name));
+  hutRecords.push(curatedPoi(hut, "hut"));
 }
 
 const webcamForHut = (name) => {
@@ -527,7 +1042,7 @@ hutRecords.sort(byFeature);
 webcamRecords.sort(byFeature);
 
 const meta = {
-  generatedAt: "2026-11-26",
+  generatedAt: "2026-11-29",
   counts: {
     peaks: peakRecords.length,
     huts: hutRecords.length,
@@ -539,7 +1054,7 @@ const meta = {
     { label: "Wikipedia / Wikimedia Commons", url: "https://it.wikipedia.org", license: "CC BY-SA" },
     { label: "Open-Meteo", url: "https://open-meteo.com", license: "CC BY 4.0" },
     {
-      label: "Ass. AQ Caput Frigoris — webcam",
+      label: "Ass. AQ Caput Frigoris — webcam Abruzzo e Appennino",
       url: "https://www.caputfrigoris.it/webcam_abruzzo.php",
       license: "Immagini dei rispettivi proprietari",
     },
@@ -549,8 +1064,23 @@ const meta = {
       license: "Immagine del proprietario",
     },
     {
-      label: "WeatherCam.it / MeteoProject — webcam Duca degli Abruzzi, Ortona e Guardiagrele",
-      url: "https://www.weathercam.it/live-webcam/Abruzzo",
+      label: "WeatherCam.it / MeteoProject — Duca degli Abruzzi, Ortona, Guardiagrele e Terminillo",
+      url: "https://www.weathercam.it/live-webcam/Lazio",
+      license: "Immagini dei rispettivi proprietari",
+    },
+    {
+      label: "FirenzeMeteo.it — webcam di Campaegli",
+      url: "https://www.firenzemeteo.it/webcam/appennino/lazio/webcam-campaegli-cervara-di-roma.php",
+      license: "Immagine del proprietario",
+    },
+    {
+      label: "Windy.com / meteoblue — webcam dei Monti Simbruini e Carsolani",
+      url: "https://www.meteoblue.com/it/tempo/webcams/monte-autore_italia_3182660",
+      license: "Immagini dei rispettivi proprietari",
+    },
+    {
+      label: "Terminillo.eu e Meteoterminillo.it — webcam del Terminillo",
+      url: "https://www.terminillo.eu/webcam/",
       license: "Immagini dei rispettivi proprietari",
     },
   ],

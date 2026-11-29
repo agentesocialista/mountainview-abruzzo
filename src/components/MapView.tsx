@@ -43,12 +43,12 @@ const TILE_LAYERS: Record<
 
 const MAP_STYLE_ORDER: MapStyle[] = ["relief", "satellite", "light"];
 
-const ABRUZZO_BOUNDS = L.latLngBounds(
-  [41.62, 12.95],
-  [42.92, 14.82],
+const MAP_BOUNDS = L.latLngBounds(
+  [41.7, 12.7],
+  [42.95, 14.85],
 );
 
-const ABRUZZO_CENTER: L.LatLngTuple = [42.21, 13.83];
+const MAP_CENTER: L.LatLngTuple = [42.32, 13.78];
 
 /**
  * Several webcams share the same locality coordinates. Nudge duplicates around
@@ -174,7 +174,7 @@ export function MapView({
     if (!containerRef.current || mapRef.current) return;
 
     const map = L.map(containerRef.current, {
-      center: ABRUZZO_CENTER,
+      center: MAP_CENTER,
       zoom: 9,
       minZoom: 7,
       maxZoom: 18,
@@ -194,10 +194,10 @@ export function MapView({
     layer.addTo(map);
     tileRef.current = layer;
 
-    const fitAbruzzo = () => {
-      map.fitBounds(ABRUZZO_BOUNDS, { padding: [14, 14], animate: false });
+    const fitArea = () => {
+      map.fitBounds(MAP_BOUNDS, { padding: [14, 14], animate: false });
     };
-    fitAbruzzo();
+    fitArea();
 
     L.control
       .scale({ position: "bottomleft", imperial: false, maxWidth: 110 })
@@ -352,7 +352,7 @@ export function MapView({
   };
 
   const resetView = () => {
-    mapRef.current?.flyToBounds(ABRUZZO_BOUNDS, { padding: [14, 14], duration: 0.8 });
+    mapRef.current?.flyToBounds(MAP_BOUNDS, { padding: [14, 14], duration: 0.8 });
   };
 
   const nextStyle = () => {
@@ -367,7 +367,7 @@ export function MapView({
       <div
         ref={containerRef}
         className={`map-canvas map-canvas--${mapStyle}`}
-        aria-label="Mappa interattiva dell'Abruzzo"
+        aria-label="Mappa interattiva dell'Appennino centrale"
       />
 
       <div className="map-toolbar" role="toolbar" aria-label="Controlli mappa">
@@ -384,7 +384,7 @@ export function MapView({
         <button type="button" className="map-tool" onClick={locate} title="Trova la mia posizione" aria-label="Trova la mia posizione">
           <LocateFixed size={18} aria-hidden="true" />
         </button>
-        <button type="button" className="map-tool" onClick={resetView} title="Torna alla vista Abruzzo" aria-label="Torna alla vista Abruzzo">
+        <button type="button" className="map-tool" onClick={resetView} title="Torna alla vista dell'Appennino" aria-label="Torna alla vista dell'Appennino">
           <Compass size={18} aria-hidden="true" />
         </button>
       </div>
@@ -407,7 +407,7 @@ export function MapView({
 
       <div className="map-status">
         <span className="live-dot" aria-hidden="true" />
-        Mappa live · Abruzzo
+        Mappa live · Appennino centrale
       </div>
 
       {toast && (

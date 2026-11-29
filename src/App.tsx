@@ -1,16 +1,14 @@
-import { Menu, Search, TriangleAlert } from "lucide-react";
+import { TriangleAlert } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { MapStyle, Poi, PoiKind, WebcamPoi } from "./types";
 import { useDataset } from "./hooks/useDataset";
 import { useFavorites } from "./hooks/useFavorites";
-import { FilterBar } from "./components/FilterBar";
 import { DetailPanel } from "./components/DetailPanel";
+import { FilterBar } from "./components/FilterBar";
 import { Lightbox } from "./components/Lightbox";
 import { Logo } from "./components/Logo";
+import { MapHeader, type HeaderPanel } from "./components/MapHeader";
 import { MapView } from "./components/MapView";
-import { Sidebar } from "./components/Sidebar";
-
-const isMobile = () => window.matchMedia("(max-width: 1024px)").matches;
 
 export default function App() {
   const { data, meta, loading, error } = useDataset();
@@ -24,7 +22,7 @@ export default function App() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [mapStyle, setMapStyle] = useState<MapStyle>("relief");
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [headerPanel, setHeaderPanel] = useState<HeaderPanel>(null);
   const [lightbox, setLightbox] = useState<WebcamPoi | null>(null);
   const [closingDetail, setClosingDetail] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -95,7 +93,7 @@ export default function App() {
       );
       setSelectedId(poi.id);
       setSearch("");
-      if (isMobile()) setSidebarOpen(false);
+      setHeaderPanel(null);
     },
     [cancelDetailClose],
   );
@@ -123,28 +121,29 @@ export default function App() {
     setFavoritesOnly((current) => !current);
   }, []);
 
-  const openSidebar = (focusSearch = false) => {
-    setSidebarOpen(true);
-    if (focusSearch) {
-      window.setTimeout(() => searchInputRef.current?.focus(), 260);
-    }
-  };
+  const closeHeaderPanel = useCallback(() => setHeaderPanel(null), []);
+  const toggleHeaderPanel = useCallback(
+    (panel: Exclude<HeaderPanel, null>) =>
+      setHeaderPanel((current) => (current === panel ? null : panel)),
+    [],
+  );
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
-        openSidebar(true);
+        closeHeaderPanel();
+        searchInputRef.current?.focus();
       }
       if (event.key === "Escape") {
         if (lightbox) setLightbox(null);
+        else if (headerPanel) closeHeaderPanel();
         else if (selectedId) closeDetail();
-        else if (sidebarOpen) setSidebarOpen(false);
       }
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
-  }, [lightbox, selectedId, sidebarOpen, closeDetail]);
+  }, [lightbox, headerPanel, selectedId, closeDetail, closeHeaderPanel]);
 
   if (loading) {
     return (
@@ -155,7 +154,7 @@ export default function App() {
           <span />
           <span />
         </div>
-        <p>Sto preparando la mappa dell’Abruzzo…</p>
+        <p>Sto preparando la mappa dell’Appennino centrale…</p>
       </div>
     );
   }
@@ -176,36 +175,6 @@ export default function App() {
 
   return (
     <div className="app-shell">
-      <div className={`sidebar-wrap ${sidebarOpen ? "is-open" : ""}`}>
-        <Sidebar
-          peaks={data.peaks}
-          huts={data.huts}
-          webcams={data.webcams}
-          meta={meta}
-          counts={counts}
-          activeTypes={activeTypes}
-          onToggleType={handleToggleType}
-          search={search}
-          onSearchChange={setSearch}
-          onSelect={handleSelect}
-          favoritePois={favoritePois}
-          favoritesOnly={favoritesOnly}
-          onToggleFavorites={handleToggleFavoritesOnly}
-          onToggleFavorite={handleToggleFavorite}
-          onClose={() => setSidebarOpen(false)}
-          searchInputRef={searchInputRef}
-        />
-      </div>
-
-      {sidebarOpen && (
-        <button
-          type="button"
-          className="sidebar-scrim"
-          aria-label="Chiudi pannello di esplorazione"
-          onClick={() => setSidebarOpen(false)}
-        />
-      )}
-
       <main className="map-area">
         <MapView
           pois={visiblePois}
@@ -216,34 +185,22 @@ export default function App() {
           onMapStyleChange={setMapStyle}
         />
 
-        <header className="mobile-topbar">
-          <button
-            type="button"
-            className="mobile-topbar__brand"
-            onClick={() => openSidebar()}
-            aria-label="Apri esplora"
-          >
-            <Logo compact />
-          </button>
-          <div className="mobile-topbar__actions">
-            <button
-              type="button"
-              className="icon-button icon-button--glass"
-              onClick={() => openSidebar(true)}
-              aria-label="Cerca un luogo"
-            >
-              <Search size={19} aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              className="icon-button icon-button--glass"
-              onClick={() => openSidebar()}
-              aria-label="Apri menu"
-            >
-              <Menu size={20} aria-hidden="true" />
-            </button>
-          </div>
-        </header>
+        <MapHeader
+          pois={data.all}
+          webcams={data.webcams}
+          meta={meta}
+          favoritePois={favoritePois}
+          favoritesOnly={favoritesOnly}
+          onToggleFavorites={handleToggleFavoritesOnly}
+          onToggleFavorite={handleToggleFavorite}
+          search={search}
+          onSearchChange={setSearch}
+          onSelect={handleSelect}
+          searchInputRef={searchInputRef}
+          panel={headerPanel}
+          onTogglePanel={toggleHeaderPanel}
+          onClosePanel={closeHeaderPanel}
+        />
 
         <div className="mobile-filters">
           <FilterBar

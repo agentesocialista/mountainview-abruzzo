@@ -135,7 +135,7 @@ export function DetailPanel({
             </div>
             <div className="meta-item">
               <span>{poi.province ? "Provincia" : "Regione"}</span>
-              <strong>{poi.province ?? "Abruzzo"}</strong>
+              <strong>{poi.province ?? "Appennino centrale"}</strong>
             </div>
             <div className="meta-item meta-item--wide">
               <span>Coordinate</span>
