@@ -11,6 +11,7 @@ const wikiRefuges = raw("wiki_refuges.json");
 const claims = raw("wikidata_claims.json");
 const hutsRaw = raw("huts.json");
 const webcamsRaw = raw("webcams_geocoded.json");
+const webcamsResearched = raw("webcams_researched.json");
 const abruzzo = raw("abruzzo.json")[0]?.geojson;
 const elevationCache = raw("elevations.json");
 
@@ -333,8 +334,7 @@ const webcamOverrides = {
   a83: { lat: 42.75, lon: 13.95 },
   a85: { lat: 42.36, lon: 13.85 },
   a92: { lat: 42.16, lon: 14.0 },
-  a94: { lat: 42.160735, lon: 14.132572 },
-  a103: { lat: 42.22, lon: 14.2 },
+  a102: { group: "Majella" },
   a105: { lat: 42.2305, lon: 14.3908, elevation: 260 },
   a108: { lat: 42.351, lon: 14.167 },
   a109: { lat: 42.351, lon: 14.167 },
@@ -919,6 +919,11 @@ addCuratedWebcam({
   ...terminilloSource,
 });
 
+// Webcam dell'Appennino centrale raccolte con una ricerca mirata su Windy.com /
+// meteoblue e WeatherCam.it / MeteoProject. Ogni record conserva il link alla
+// pagina di provenienza, il credito del proprietario e le coordinate della camera.
+for (const item of webcamsResearched) addCuratedWebcam(item);
+
 const wikiRefugeByKey = new Map(
   wikiRefuges.map((item) => [normalizeName(item.title.replace(/\s*\(.*?\)\s*/g, "")), item]),
 );
@@ -1018,6 +1023,10 @@ const webcamForHut = (name) => {
   if (!needle) return null;
   return webcamRecords.find((cam) => {
     const hay = normalizeName(cam.name);
+    if (!hay) return false;
+    // Un nome di un solo termine (es. "lago") è troppo generico per associare
+    // automaticamente una webcam a un rifugio: in quel caso serve una corrispondenza esatta.
+    if (needle.split(" ").length < 2) return hay === needle;
     return hay.includes(needle) || needle.includes(hay);
   });
 };
@@ -1042,7 +1051,7 @@ hutRecords.sort(byFeature);
 webcamRecords.sort(byFeature);
 
 const meta = {
-  generatedAt: "2026-11-29",
+  generatedAt: "2026-12-08",
   counts: {
     peaks: peakRecords.length,
     huts: hutRecords.length,
@@ -1064,8 +1073,8 @@ const meta = {
       license: "Immagine del proprietario",
     },
     {
-      label: "WeatherCam.it / MeteoProject — Duca degli Abruzzi, Ortona, Guardiagrele e Terminillo",
-      url: "https://www.weathercam.it/live-webcam/Lazio",
+      label: "WeatherCam.it / MeteoProject — webcam di Abruzzo, Lazio, Umbria e Marche",
+      url: "https://www.weathercam.it/webcam-live/montagna",
       license: "Immagini dei rispettivi proprietari",
     },
     {
@@ -1074,8 +1083,8 @@ const meta = {
       license: "Immagine del proprietario",
     },
     {
-      label: "Windy.com / meteoblue — webcam dei Monti Simbruini e Carsolani",
-      url: "https://www.meteoblue.com/it/tempo/webcams/monte-autore_italia_3182660",
+      label: "Windy.com / meteoblue — webcam dell'Appennino centrale",
+      url: "https://www.meteoblue.com/it/tempo/webcams/42.443N13.558E",
       license: "Immagini dei rispettivi proprietari",
     },
     {

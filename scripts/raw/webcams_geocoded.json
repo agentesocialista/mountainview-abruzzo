@@ -121,6 +121,16 @@
   },
   {
     "key": "a128",
+    "label": "Rifugio Racollo",
+    "elevation": 1600,
+    "province": " Provincia de L'Aquila",
+    "lat": 42.3938714,
+    "lon": 13.6543892,
+    "geocoded": true,
+    "displayName": "Rifugio Lago Racollo, Santo Stefano di Sessanio, L'Aquila, Abruzzo, Italia"
+  },
+  {
+    "key": "a13",
     "label": "Passo Godi",
     "elevation": 1562,
     "province": " Provincia de L'Aquila",
@@ -642,7 +652,7 @@
   {
     "key": "a65",
     "label": "Prati di Tivo",
-    "elevation": 2015,
+    "elevation": 1450,
     "province": " Provincia di Teramo",
     "lat": 42.4997632,
     "lon": 13.5595881,
@@ -931,13 +941,23 @@
   },
   {
     "key": "a94",
-    "label": "Rifugio Pomilio",
-    "elevation": 1980,
+    "label": "Rifugio Taranta",
+    "elevation": 1700,
     "province": " Provincia di Chieti",
-    "lat": 42.1755586,
-    "lon": 14.4870587,
+    "lat": 42.0337516,
+    "lon": 14.1422686,
     "geocoded": true,
-    "displayName": "Pomilio, 29, SP119, Piana del Mulino, Paglieta, Chieti, Abruzzo, 66020, Italia"
+    "displayName": "Rifugio Taranta Peligna, Taranta Peligna, Chieti, Abruzzo, Italia"
+  },
+  {
+    "key": "a95",
+    "label": "Blockhaus",
+    "elevation": 2005,
+    "province": " Provincia di Chieti",
+    "lat": 42.145135,
+    "lon": 14.110975,
+    "geocoded": true,
+    "displayName": "Cima Blockhaus, Maiella, Abruzzo, Italia"
   },
   {
     "key": "a96",
@@ -992,7 +1012,7 @@
   {
     "key": "a101",
     "label": "Schiavi d'Abruzzo",
-    "elevation": 1172,
+    "elevation": 640,
     "province": " Provincia di Chieti",
     "lat": 41.7728948,
     "lon": 14.4941099,
@@ -1001,23 +1021,23 @@
   },
   {
     "key": "a102",
-    "label": "Monte Pallano",
-    "elevation": 1040,
-    "province": " Provincia di Chieti",
-    "lat": 42.039401,
-    "lon": 14.3890589,
-    "geocoded": true,
-    "displayName": "Monte Pallano, Bomba, Chieti, Abruzzo, 66042, Italia"
-  },
-  {
-    "key": "a103",
     "label": "Monte Ferrante",
     "elevation": 800,
     "province": " Provincia di Chieti",
-    "lat": 42.35,
-    "lon": 13.4,
-    "geocoded": false,
-    "displayName": null
+    "lat": 41.954734,
+    "lon": 14.388419,
+    "geocoded": true,
+    "displayName": "Monteferrante, Chieti, Abruzzo, Italia"
+  },
+  {
+    "key": "a103",
+    "label": "Quadri",
+    "elevation": 640,
+    "province": " Provincia di Chieti",
+    "lat": 41.924932,
+    "lon": 14.288217,
+    "geocoded": true,
+    "displayName": "Quadri, Chieti, Abruzzo, Italia"
   },
   {
     "key": "a104",

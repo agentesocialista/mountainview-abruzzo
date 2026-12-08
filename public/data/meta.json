@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-11-29",
+  "generatedAt": "2026-12-08",
   "counts": {
     "peaks": 111,
     "huts": 113,
-    "webcams": 143,
-    "total": 367
+    "webcams": 206,
+    "total": 430
   },
   "sources": [
     {
@@ -33,8 +33,8 @@
       "license": "Immagine del proprietario"
     },
     {
-      "label": "WeatherCam.it / MeteoProject — Duca degli Abruzzi, Ortona, Guardiagrele e Terminillo",
-      "url": "https://www.weathercam.it/live-webcam/Lazio",
+      "label": "WeatherCam.it / MeteoProject — webcam di Abruzzo, Lazio, Umbria e Marche",
+      "url": "https://www.weathercam.it/webcam-live/montagna",
       "license": "Immagini dei rispettivi proprietari"
     },
     {
@@ -43,8 +43,8 @@
       "license": "Immagine del proprietario"
     },
     {
-      "label": "Windy.com / meteoblue — webcam dei Monti Simbruini e Carsolani",
-      "url": "https://www.meteoblue.com/it/tempo/webcams/monte-autore_italia_3182660",
+      "label": "Windy.com / meteoblue — webcam dell'Appennino centrale",
+      "url": "https://www.meteoblue.com/it/tempo/webcams/42.443N13.558E",
       "license": "Immagini dei rispettivi proprietari"
     },
     {
